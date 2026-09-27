@@ -29,18 +29,14 @@ def cargar_datos():
         try:
             with open(JSON_FILE, 'r', encoding='utf-8') as f:
                 contenido = json.load(f)
-                
-                # Si es un diccionario válido, lo usamos directamente
                 if isinstance(contenido, dict) and "sesiones" in contenido:
                     return contenido
         except Exception:
             pass
-    
-    # Si no existe, está vacío o tenía formato inválido, inicializamos con {}
     guardar_datos(datos_base)
     return datos_base
 
-# Cargar estado actual del JSON
+# Cargar estado
 datos = cargar_datos()
 
 st.title("📦 Escáner LPN")
@@ -80,7 +76,7 @@ with col_crear:
 
 st.divider()
 
-# --- SECCIÓN 2: PANEL DE ESCANEO (Pocket / Móvil) ---
+# --- SECCIÓN 2: PANEL DE ESCANEO ---
 st.subheader("2. Escanear Código LPN")
 
 if not datos.get("sesion_activa"):
@@ -108,7 +104,7 @@ else:
 
 st.divider()
 
-# --- SECCIÓN 3: HISTORIAL DE SESIONES Y DESCARGAS (PC) ---
+# --- SECCIÓN 3: HISTORIAL DE SESIONES Y DESCARGAS ---
 st.subheader("3. Historial de Sesiones y Descargas")
 
 if not datos.get("sesiones"):
@@ -117,7 +113,7 @@ else:
     for nombre_s, info in list(datos["sesiones"].items()):
         es_activa = (nombre_s == datos.get("sesion_activa"))
         
-        col1, col2, col3, col4 = st.columns([3, 2, 2, 2])
+        col1, col2, col3, col4, col5 = st.columns([3, 2, 2, 2, 1])
         
         with col1:
             st.markdown(f"**{nombre_s}** {'🟢 *(Activa)*' if es_activa else ''}")
@@ -140,9 +136,18 @@ else:
             excel_data = output.getvalue()
             
             st.download_button(
-                label="📥 Descargar Excel",
+                label="📥 Excel",
                 data=excel_data,
                 file_name=f"{nombre_s}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key=f"dl_{nombre_s}"
             )
+        with col5:
+            # Botón para eliminar sesión
+            if st.button("🗑️", key=f"del_{nombre_s}", help="Eliminar sesión"):
+                del datos["sesiones"][nombre_s]
+                # Si la sesión eliminada era la sesión activa, reseteamos la sesión activa
+                if es_activa:
+                    datos["sesion_activa"] = None
+                guardar_datos(datos)
+                st.rerun()
